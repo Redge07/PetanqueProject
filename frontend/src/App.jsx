@@ -32,11 +32,18 @@ const App = () => {
   const [player, setPlayer] = useState(null);
   const [load, setLoad] = useState(false);
   const [error, setError] = useState(false);
+  // Passe à true une fois la vérification du token terminée (évite d'afficher la page de présentation à un utilisateur connecté)
+  const [authChecked, setAuthChecked] = useState(false);
 
   useEffect(() => {
+    const token = localStorage.getItem("token");
+    // Pas de token : visiteur non connecté, inutile d'attendre le backend
+    if (!token) {
+      setAuthChecked(true);
+      return;
+    }
     setLoad(true);
     const verifToken = async () => {
-      const token = localStorage.getItem("token");
       try {
         const tokenIsValid = await axios.post(linkBackend + "log/verifToken", {
           token,
@@ -46,13 +53,14 @@ const App = () => {
         localStorage.removeItem("token");
       } finally {
         setLoad(false);
+        setAuthChecked(true);
       }
     };
     verifToken();
   }, []);
 
   return (
-    <UsersContext.Provider value={{ player, setPlayer, setLoad, setError }}>
+    <UsersContext.Provider value={{ player, setPlayer, setLoad, setError, authChecked }}>
       {load && <Loading />}
       {error && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">

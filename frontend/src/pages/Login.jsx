@@ -1,19 +1,24 @@
 import React, { useContext, useState, useEffect } from "react";
 import axios from "axios";
 import { UsersContext } from "../App";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { linkBackend } from "../constants/LinkBackend";
-import { Trophy } from "lucide-react";
+import { Trophy, ChevronLeft } from "lucide-react";
 
 const Login = () => {
   const navigate = useNavigate();
+  // ?tab=inscription ouvre directement l'onglet inscription, ?id=X ramène sur le concours après connexion
+  const [searchParams] = useSearchParams();
+  const joinId = searchParams.get("id");
   // Variable pour savoir quel user est connecté au niveau du frontend
   // Variable pour afficher le chargement d'une API
   // Variable pour afficher le fait qu'il y a eu une erreur lors d'une requete a une API
   const { setPlayer, setLoad, setError } = useContext(UsersContext);
   const [res, setRes] = useState("");
   // State pour gérer l'onglet actif (connexion ou inscription)
-  const [activeTab, setActiveTab] = useState("connexion");
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get("tab") === "inscription" ? "inscription" : "connexion",
+  );
 
   // Fonction pour récupérer la position du PC avec lequel s'est connecté un utilisateur
   const getLocation = () =>
@@ -158,12 +163,20 @@ const Login = () => {
   // Fonction pour aller a la page d'acceuil et stocker le user connecté dans le contexte pour pouvoir l'utiliser dans les autres pages du site
   const chargeHome = (value) => {
     setPlayer(value);
-    navigate("/");
+    navigate(joinId ? `/?id=${encodeURIComponent(joinId)}` : "/");
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[var(--color-bg)] via-[var(--color-bg-mid)] to-[var(--color-bg-dark)] flex items-center justify-center p-4">
       <div className="w-full max-w-md">
+        {/* Retour à la page de présentation */}
+        <NavLink
+          to="/"
+          className="inline-flex items-center gap-2 mb-4 text-[var(--color-gray)] hover:text-[var(--color-primary)] hover:bg-white/50 px-3 py-2 -ml-3 rounded-xl transition-all duration-300"
+        >
+          <ChevronLeft className="w-5 h-5" />
+          Retour à l'accueil
+        </NavLink>
         {/* Logo et titre */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-light)] rounded-2xl shadow-xl mb-4">
@@ -173,11 +186,16 @@ const Login = () => {
             Pétanque<span className="font-semibold">Manager</span>
           </h1>
           <p className="text-[var(--color-gray)] mt-2 text-sm tracking-wide">
-            Gérez vos tournois avec élégance
+            Gérez vos concours avec élégance
           </p>
         </div>
 
         <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-2xl p-8">
+          {joinId && (
+            <p className="mb-6 text-center text-[var(--color-primary)] bg-[var(--color-bg-mid)] rounded-xl p-3 border border-[var(--color-gold)]/30">
+              Connectez-vous pour rejoindre le concours n°{joinId}
+            </p>
+          )}
           {/* Onglets connexion / inscription */}
           <div className="flex rounded-xl bg-[var(--color-bg-mid)] p-1 mb-6">
             <button

@@ -1,6 +1,7 @@
 const { createArbre } = require("../../constants/createArbre");
 const { query, withTransaction } = require("../../constants/query");
 const { updatePlayers } = require("../../constants/updatePlayers");
+const { needsPremium } = require("../../constants/premium");
 
 const status = {
   noEnough: 0,
@@ -44,7 +45,7 @@ exports.goTournamentArbre = async (req, res) => {
             res: status.noEnough,
             message: "Il faut au moins 2 joueurs",
           };
-        if (listPlayers.length > 11 && tournament.premium == 1)
+        if (needsPremium(listPlayers.length, tournament))
           return {
             res: status.premium,
             message: "Vous etes dans le cas d'un tournoi payant",

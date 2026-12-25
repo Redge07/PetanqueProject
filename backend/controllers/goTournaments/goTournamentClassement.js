@@ -1,5 +1,6 @@
 const { query, withTransaction } = require("../../constants/query");
 const { updatePlayers } = require("../../constants/updatePlayers");
+const { needsPremium } = require("../../constants/premium");
 
 const status = {
   noEnough: 0,
@@ -82,7 +83,7 @@ exports.goTournamentClassement = async (req, res) => {
           message:
             "Il faut au moins 8 joueurs ou alors 4 joueurs et que se soit un nombre de joueurs pair",
         };
-      if (listPlayers.length > 11 && tournament.premium == 0)
+      if (needsPremium(listPlayers.length, tournament))
         return {
           res: status.premium,
           message: "Vous etes dans le cas d'un tournoi payant",

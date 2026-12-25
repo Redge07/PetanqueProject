@@ -1,16 +1,19 @@
 import React, { useContext, useState } from "react";
 import { UsersContext } from "../App";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, Navigate, useNavigate } from "react-router-dom";
 import Organisation from "../components/Organisation";
 import Participant from "../components/Participant";
-import NotConnect from "../constants/NotConnect";
+import Landing from "./Landing";
 import { Trophy, Crown, Target, LogOut, ChevronLeft, User } from "lucide-react";
 
 const Home = () => {
   // Je récupère le fait de savoir si je suis connecté et les informations du compte sur lequel je suis connecté
-  const { player } = useContext(UsersContext);
+  const { player, authChecked } = useContext(UsersContext);
+  // Identifiant de concours reçu via le lien de partage / QR code (/?id=X)
+  const joinId = new URLSearchParams(window.location.search).get("id");
   // State pour savoir si je fait apparaitre les boutons pour choisir si je suis organisateur ou participant
-  const [choice, setChoice] = useState(false);
+  // Si on arrive par un lien de partage, on ouvre directement le mode participant
+  const [choice, setChoice] = useState(Boolean(joinId));
   // Savoir si je suis en mode organisateur ou participant
   const [admin, setAdmin] = useState(false);
   const navigate = useNavigate();
@@ -19,7 +22,13 @@ const Home = () => {
     localStorage.removeItem("token");
     navigate("/Login");
   };
-  if (!player) return <NotConnect />;
+  // Tant que le token n'est pas vérifié, on n'affiche rien (le spinner global tourne)
+  if (!authChecked) return null;
+  if (!player) {
+    // Lien de partage sans être connecté : connexion d'abord, puis retour sur le concours
+    if (joinId) return <Navigate to={`/Login?id=${encodeURIComponent(joinId)}`} replace />;
+    return <Landing />;
+  }
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-[var(--color-bg)] via-[var(--color-bg-mid)] to-[var(--color-bg-dark)]">
       {/* Barre d'en-tête */}
