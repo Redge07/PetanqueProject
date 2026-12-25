@@ -14,6 +14,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Profile from "./pages/Profile";
 import PublicTournament from "./pages/PublicTournament";
+import FollowTournament from "./pages/FollowTournament";
 import MentionsLegales from "./pages/legal/MentionsLegales";
 import Confidentialite from "./pages/legal/Confidentialite";
 import CGU from "./pages/legal/CGU";
@@ -92,6 +93,7 @@ const App = () => {
           <Route path="/mentions-legales" element={<MentionsLegales />} />
           <Route path="/confidentialite" element={<Confidentialite />} />
           <Route path="/cgu" element={<CGU />} />
+          <Route path="/suivre" element={<FollowTournament />} />
           <Route path="/public/:idTournament" element={<PublicTournament />} />
           <Route path="/verify/:token" element={<Verify />} />
           <Route path="/success" element={<SuccessPayement />} />

@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { PublicHeader, PublicFooter } from "../components/ui/PublicLayout";
 import {
   Trophy,
-  LogIn,
   ArrowRight,
   Shuffle,
   QrCode,
@@ -14,6 +14,8 @@ import {
   Users,
   PlayCircle,
   Sparkles,
+  Eye,
+  Search,
 } from "lucide-react";
 import { FORMAT_ICONS } from "../utils/formatLabels";
 
@@ -119,32 +121,21 @@ const primaryBtn =
 
 const Landing = () => {
   const [openFaq, setOpenFaq] = useState(0);
+  const [followQuery, setFollowQuery] = useState("");
+  const navigate = useNavigate();
+
+  // Envoie vers la page "Suivre un concours" avec la recherche déjà tapée
+  const handleFollow = (e) => {
+    e.preventDefault();
+    const q = followQuery.trim();
+    navigate(q ? `/suivre?q=${encodeURIComponent(q)}` : "/suivre");
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-[var(--color-bg)] via-[var(--color-bg-mid)] to-[var(--color-bg-dark)] text-[var(--color-primary)]">
-      {/* En-tête : logo à gauche, connexion à droite */}
-      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-[var(--color-border)] shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-3">
-          <a href="#top" className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div className="w-10 h-10 shrink-0 bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-light)] rounded-xl flex items-center justify-center shadow-md">
-              <Trophy className="w-5 h-5 text-[var(--color-gold)]" />
-            </div>
-            <span className="text-lg sm:text-xl font-light truncate">
-              Pétanque<span className="font-semibold">Manager</span>
-            </span>
-          </a>
-          <NavLink
-            to="/Login"
-            className="shrink-0 inline-flex items-center gap-2 h-11 px-3 sm:px-5 bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-light)] text-white rounded-xl font-medium shadow-md hover:from-[var(--color-primary-dark)] hover:to-[var(--color-primary)] transition-all duration-300"
-          >
-            <LogIn className="w-5 h-5" />
-            <span className="sm:hidden">Connexion</span>
-            <span className="hidden sm:inline">Se connecter</span>
-          </NavLink>
-        </div>
-      </header>
+      <PublicHeader />
 
-      <main id="top" className="flex-1">
+      <main className="flex-1">
         {/* Accroche */}
         <section className="max-w-6xl mx-auto px-4 md:px-8 pt-12 md:pt-20 pb-16 md:pb-24 grid lg:grid-cols-2 gap-12 items-center">
           <div>
@@ -234,6 +225,44 @@ const Landing = () => {
                 })}
               </ul>
             </div>
+          </div>
+        </section>
+
+        {/* Suivre un concours sans compte */}
+        <section className="max-w-6xl mx-auto px-4 md:px-8 pb-16 md:pb-20 -mt-4 md:-mt-8">
+          <div className="bg-white rounded-2xl shadow-xl p-6 md:p-8 grid md:grid-cols-[1fr_1.2fr] gap-6 items-center">
+            <div className="flex gap-4">
+              <div className="w-12 h-12 shrink-0 bg-gradient-to-br from-[var(--color-gold)] to-[var(--color-gold-dark)] rounded-xl flex items-center justify-center shadow-md">
+                <Eye className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="text-xl font-semibold mb-1">
+                  Vous venez voir un concours ?
+                </h2>
+                <p className="text-[var(--color-gray)]">
+                  Pas besoin de compte : tapez son nom et suivez les parties en
+                  direct.
+                </p>
+              </div>
+            </div>
+            <form
+              onSubmit={handleFollow}
+              role="search"
+              className="flex flex-col sm:flex-row gap-3"
+            >
+              <input
+                type="search"
+                value={followQuery}
+                onChange={(e) => setFollowQuery(e.target.value)}
+                placeholder="Nom du concours"
+                aria-label="Nom du concours à suivre"
+                className="flex-1 min-w-0 h-14 px-5 text-lg bg-[var(--color-bg)] rounded-xl border border-[var(--color-border)] outline-none focus:border-[var(--color-primary-light)] focus:ring-4 focus:ring-[var(--color-primary-light)]/15 transition-all"
+              />
+              <button type="submit" className={primaryBtn}>
+                <Search className="w-5 h-5" />
+                Rechercher
+              </button>
+            </form>
           </div>
         </section>
 
@@ -375,38 +404,7 @@ const Landing = () => {
         </section>
       </main>
 
-      {/* Pied de page légal */}
-      <footer className="border-t border-[var(--color-border)] bg-white/50">
-        <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 flex flex-col sm:flex-row gap-4 items-center justify-between text-sm text-[var(--color-gray)]">
-          <p>© {new Date().getFullYear()} PétanqueManager</p>
-          <nav className="flex flex-wrap gap-4 justify-center">
-            <NavLink
-              to="/mentions-legales"
-              className="hover:text-[var(--color-primary)] transition-colors"
-            >
-              Mentions légales
-            </NavLink>
-            <NavLink
-              to="/confidentialite"
-              className="hover:text-[var(--color-primary)] transition-colors"
-            >
-              Confidentialité
-            </NavLink>
-            <NavLink
-              to="/cgu"
-              className="hover:text-[var(--color-primary)] transition-colors"
-            >
-              CGU
-            </NavLink>
-            <a
-              href="mailto:mathonregis28@gmail.com"
-              className="hover:text-[var(--color-primary)] transition-colors"
-            >
-              Contact
-            </a>
-          </nav>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 };

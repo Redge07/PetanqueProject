@@ -6,6 +6,26 @@ const status = {
   end: 2,
 };
 
+// API publique (sans compte) pour retrouver un concours par son nom ou son numéro, quel que soit son état
+exports.searchPublic = async (req, res) => {
+  try {
+    const name = (req.params.name || "").trim();
+    if (name.length < 2 && !/^\d+$/.test(name)) return res.status(200).json([]);
+    const tournaments = await query(
+      `SELECT t.id, t.name, t.style, t.start,
+        (SELECT COUNT(*) FROM players p WHERE p.id_tournament = t.id AND p.valider = 1) AS nb_joueurs
+       FROM tournaments t
+       WHERE t.name LIKE ? OR t.id = ?
+       ORDER BY t.id DESC LIMIT 20`,
+      [`%${name}%`, /^\d+$/.test(name) ? Number(name) : -1],
+    );
+    return res.status(200).json(tournaments);
+  } catch (err) {
+    console.log(err);
+    return res.status(500).json({ res: -1 });
+  }
+};
+
 // API pour récupérer toutes les information d'un tournoi en particulier
 exports.charge = async (req, res) => {
   try {

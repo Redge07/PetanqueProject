@@ -5,6 +5,7 @@ const { verifyToken, verifyOrganizer } = require("../controllers/auth");
 
 // Lecture publique (participants et organisateurs)
 router.get("/classement/:id", tournaments.charge_classement);
+router.get("/search-public/:name", tournaments.searchPublic);
 router.get("/:id", tournaments.charge);
 
 // Écriture : organisateur uniquement
