@@ -10,9 +10,8 @@ import ClassementTournament from "../components/tournaments/ClassementTournament
 import createPaires from "../utils/CreatePaires";
 import Map from "../components/tournamentComponents/Map";
 import NotConnect from "../constants/NotConnect";
-import { ChevronLeft, Trophy, FileDown, ExternalLink, LayoutList } from "lucide-react";
+import { ChevronLeft, Trophy, ExternalLink, LayoutList } from "lucide-react";
 import { getFormatLabel } from "../utils/formatLabels";
-import { generateTournamentPDF } from "../utils/generatePDF";
 import TournamentFullView from "../components/tournaments/TournamentFullView";
 
 export const OrgaContext = createContext();
@@ -83,10 +82,6 @@ const Tournament = () => {
     }
   };
 
-  const handleDownloadPDF = () => {
-    generateTournamentPDF(listPlayers, idTournament, classementData);
-  };
-
   useEffect(() => {
     recharge();
   }, []);
@@ -130,14 +125,6 @@ const Tournament = () => {
                 <ExternalLink className="w-4 h-4" />
                 <span className="hidden sm:inline">Public</span>
               </a>
-              <button
-                onClick={handleDownloadPDF}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--color-gold)] text-[var(--color-gold)] hover:bg-[var(--color-gold)]/10 transition-all duration-300 text-sm"
-                title="Télécharger PDF"
-              >
-                <FileDown className="w-4 h-4" />
-                <span className="hidden sm:inline">PDF</span>
-              </button>
               <NavLink
                 to="/"
                 className="flex items-center gap-2 text-[var(--color-gray)] hover:text-[var(--color-primary)] hover:bg-white/50 px-4 py-2 rounded-xl transition-all duration-300 text-sm"

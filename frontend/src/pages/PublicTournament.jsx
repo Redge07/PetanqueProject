@@ -13,8 +13,12 @@ import {
   Search,
 } from "lucide-react";
 import ShareModal from "../components/ui/ShareModal";
+import TeamSearch from "../components/publicComponents/TeamSearch";
+import { getTeams } from "../utils/publicTeams";
 
 const REFRESH_INTERVAL = 30000;
+// Ordre d'affichage des groupes de la cascade
+const GROUP_ORDER = ["A", "B", "B2", "C"];
 
 const PublicTournament = () => {
   const { idTournament } = useParams();
@@ -22,6 +26,8 @@ const PublicTournament = () => {
   const [notFound, setNotFound] = useState(false);
   // "live" : seulement les parties en cours (affichage télé), "all" : tout le déroulé avec les résultats
   const [view, setView] = useState("live");
+  // Groupe affiché ("" = tous les groupes)
+  const [groupFilter, setGroupFilter] = useState("");
   const [lastRefresh, setLastRefresh] = useState(new Date());
   const [shareModal, setShareModal] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -106,17 +112,31 @@ const PublicTournament = () => {
     (m) => !m.end || m.end === -1,
   );
 
-  // Affiche des parties groupées par round (et par tour pour la phase finale), le plus récent en premier
-  const renderRounds = (matches) => {
+  // Groupes du concours (cascade : A, B, B2, C), y compris ceux déjà terminés
+  const groupKey = (m) => m.groupe ?? "";
+  const groupRank = (g) => {
+    const i = GROUP_ORDER.indexOf(g);
+    return i === -1 ? GROUP_ORDER.length : i;
+  };
+  const allGroups = [...new Set((data.matches ?? []).map(groupKey))].sort(
+    (a, b) => groupRank(a) - groupRank(b),
+  );
+  // Un seul groupe (élimination directe, poules) : pas besoin d'en-tête de groupe
+  const multiGroups = allGroups.length > 1;
+  const visibleGroups =
+    multiGroups && allGroups.includes(groupFilter) ? [groupFilter] : allGroups;
+
+  const roundLabel = (r) =>
+    r === 4
+      ? "Phase finale"
+      : data.style === "classement"
+        ? `Poules — Tour ${r}`
+        : `Round ${r}`;
+
+  // Parties d'un ensemble, découpées par round (le plus récent en premier)
+  // nested : true quand les rounds sont affichés à l'intérieur de la carte d'un groupe
+  const renderRounds = (matches, nested) => {
     const { rounds, tours } = createPaires(matches);
-    if (rounds.length === 0) {
-      return (
-        <div className="bg-white/80 backdrop-blur-xl rounded-2xl p-8 shadow-xl text-center text-[var(--color-gray)]">
-          Aucune partie en cours pour le moment, les prochaines arrivent
-          bientôt.
-        </div>
-      );
-    }
     return [...rounds]
       .sort((a, b) => b - a)
       .map((r) => {
@@ -125,18 +145,25 @@ const PublicTournament = () => {
           .filter((m) => m.round === r)
           .sort((a, b) => (a.id_winner > 0) - (b.id_winner > 0));
         if (matchesForRound.length === 0) return null;
+        const Title = nested ? "h3" : "h2";
         return (
           <div
             key={r}
-            className="bg-white/80 backdrop-blur-xl rounded-2xl p-4 sm:p-6 shadow-xl"
+            className={
+              nested
+                ? "pt-4 first:pt-0 border-t first:border-t-0 border-[var(--color-border)]"
+                : "bg-white/80 backdrop-blur-xl rounded-2xl p-4 sm:p-6 shadow-xl"
+            }
           >
-            <h2 className="text-lg font-semibold text-[var(--color-primary)] mb-4">
-              {r === 4
-                ? "Phase finale"
-                : data.style === "classement"
-                  ? `Poules — Tour ${r}`
-                  : `Round ${r}`}
-            </h2>
+            <Title
+              className={
+                nested
+                  ? "text-sm font-semibold uppercase tracking-wide text-[var(--color-gray)] mb-3"
+                  : "text-lg font-semibold text-[var(--color-primary)] mb-4"
+              }
+            >
+              {roundLabel(r)}
+            </Title>
             {/* Phase finale (r = 4) : groupée par tour */}
             {r === 4 ? (
               <div className="space-y-4">
@@ -172,6 +199,105 @@ const PublicTournament = () => {
         );
       });
   };
+
+  // Une carte par groupe, avec ses rounds à l'intérieur
+  const renderGroups = (matches) => {
+    const blocks = visibleGroups.map((g) => {
+      const groupMatches = matches.filter((m) => groupKey(m) === g);
+      const winner = g ? data.vainqueurs?.[`vainqueur${g}`] : null;
+
+      if (!multiGroups) {
+        if (groupMatches.length === 0) return null;
+        return (
+          <div key={g || "unique"} className="space-y-6">
+            {renderRounds(groupMatches, false)}
+          </div>
+        );
+      }
+
+      if (groupMatches.length === 0 && !winner) return null;
+      // Round le plus avancé du groupe (toutes parties confondues)
+      const currentRound = Math.max(
+        ...(data.matches ?? [])
+          .filter((m) => groupKey(m) === g)
+          .map((m) => m.round),
+      );
+      const status =
+        winner || data.res === 2
+          ? "Groupe terminé"
+          : `${roundLabel(currentRound)} en cours`;
+
+      return (
+        <section
+          key={g}
+          className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl overflow-hidden"
+        >
+          <header className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[var(--color-border)] bg-white/60">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-light)] text-white text-lg font-bold flex items-center justify-center shadow-md">
+                {g}
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold text-[var(--color-primary)]">
+                  Groupe {g}
+                </h2>
+                <p className="text-sm text-[var(--color-gray)]">{status}</p>
+              </div>
+            </div>
+            {winner && (
+              <div className="flex items-center gap-2 min-w-0 bg-[var(--color-gold)]/15 text-[var(--color-gold-dark)] rounded-full px-3 py-1.5 text-sm font-semibold">
+                <Trophy className="w-4 h-4 shrink-0" />
+                <span className="truncate">Vainqueur : {winner}</span>
+              </div>
+            )}
+          </header>
+          <div className="p-4 sm:p-6 space-y-4">
+            {groupMatches.length > 0 ? (
+              renderRounds(groupMatches, true)
+            ) : (
+              <p className="text-center text-[var(--color-gray)]">
+                Toutes les parties de ce groupe sont jouées.
+              </p>
+            )}
+          </div>
+        </section>
+      );
+    });
+
+    if (blocks.every((b) => b === null)) {
+      return (
+        <div className="bg-white/80 backdrop-blur-xl rounded-2xl p-8 shadow-xl text-center text-[var(--color-gray)]">
+          Aucune partie en cours pour le moment, les prochaines arrivent
+          bientôt.
+        </div>
+      );
+    }
+    return blocks;
+  };
+
+  // Filtre par groupe (uniquement s'il y a plusieurs groupes)
+  const groupFilterBar = multiGroups && (
+    <div
+      className="flex flex-wrap gap-2"
+      role="group"
+      aria-label="Filtrer par groupe"
+    >
+      {["", ...allGroups].map((g) => {
+        const active =
+          groupFilter === g || (!g && !allGroups.includes(groupFilter));
+        return (
+          <button
+            key={g || "tous"}
+            onClick={() => setGroupFilter(g)}
+            aria-pressed={active}
+            className={`h-10 px-4 rounded-full text-sm font-medium border transition-all duration-300 ${active ? "bg-[var(--color-primary)] border-[var(--color-primary)] text-white shadow-sm" : "bg-white/70 border-[var(--color-border)] text-[var(--color-primary)] hover:bg-white"}`}
+          >
+            {g ? `Groupe ${g}` : "Tous les groupes"}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div
@@ -239,6 +365,10 @@ const PublicTournament = () => {
       </div>
 
       <div className="max-w-5xl mx-auto p-4 md:p-8">
+        {/* Recherche d'une équipe pour suivre uniquement ses parties */}
+        <div className="mb-6">
+          <TeamSearch teams={getTeams(data)} idTournament={idTournament} />
+        </div>
         {/* Concours pas encore commencé */}
         {data.res === 0 && (
           <div className="bg-white/80 backdrop-blur-xl rounded-2xl p-8 shadow-xl text-center">
@@ -267,37 +397,14 @@ const PublicTournament = () => {
               </p>
               <h2 className="text-4xl font-bold">{data.vainqueur}</h2>
             </div>
-            {renderRounds(data.matches)}
+            {groupFilterBar}
+            {renderGroups(data.matches)}
           </div>
         )}
 
         {/* Concours en cours */}
         {data.res === 1 && (
           <div className="space-y-6">
-            {/* Vainqueurs de groupes (cascade/classement) */}
-            {data.vainqueurs && (
-              <div className="flex flex-wrap gap-3">
-                {["A", "B", "B2", "C"].map((g) => {
-                  const v = data.vainqueurs[`vainqueur${g}`];
-                  if (!v) return null;
-                  return (
-                    <div
-                      key={g}
-                      className="flex items-center gap-3 bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-light)] rounded-2xl px-5 py-3 text-white shadow-lg"
-                    >
-                      <Trophy className="w-5 h-5 text-[var(--color-gold)]" />
-                      <div>
-                        <p className="text-[var(--color-gold)] text-xs">
-                          Groupe {g}
-                        </p>
-                        <p className="font-semibold">{v}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
             {/* Choix de la vue : parties en cours ou tout le déroulé */}
             <div
               className="flex rounded-xl bg-white/70 p-1 shadow-sm max-w-md"
@@ -319,7 +426,8 @@ const PublicTournament = () => {
               ))}
             </div>
 
-            {renderRounds(view === "live" ? liveMatches : data.matches)}
+            {groupFilterBar}
+            {renderGroups(view === "live" ? liveMatches : data.matches)}
           </div>
         )}
 
@@ -356,12 +464,9 @@ const MatchCard = ({ match }) => {
     <div
       className={`min-w-0 rounded-xl border p-3 ${hasResult ? "border-[var(--color-border)] bg-[var(--color-bg-mid)]" : "border-[var(--color-gold)]/30 bg-[var(--color-gold)]/5"}`}
     >
-      {match.groupe && (
-        <span className="text-xs text-[var(--color-gray)] mb-2 block">
-          Groupe {match.groupe}
-          {match.barrage === 1 && (
-            <span className="ml-2 text-orange-500 font-medium">Barrage</span>
-          )}
+      {match.barrage === 1 && (
+        <span className="text-xs text-orange-500 font-medium mb-2 block">
+          Barrage
         </span>
       )}
       <div className="flex items-center gap-2">

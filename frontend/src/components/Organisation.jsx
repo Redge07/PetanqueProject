@@ -3,9 +3,8 @@ import React, { useContext, useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { linkBackend } from "../constants/LinkBackend";
 import { UsersContext } from "../App";
-import { Plus, Trash2, Eye, X, Share2, Target } from "lucide-react";
+import { Plus, Trash2, Eye, X, Target } from "lucide-react";
 import { getFormatLabel, getFormatIcon } from "../utils/formatLabels";
-import ShareModal from "./ui/ShareModal";
 import ConfirmModal from "./ui/ConfirmModal";
 
 const Organisation = ({ player }) => {
@@ -13,7 +12,6 @@ const Organisation = ({ player }) => {
   const [addTournament, setAddTournament] = useState(false);
   const { setLoad, setError } = useContext(UsersContext);
   const [styleTournament, setStyleTournament] = useState("arbre");
-  const [shareModal, setShareModal] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
 
   const recharge = async () => {
@@ -63,12 +61,6 @@ const Organisation = ({ player }) => {
 
   return (
     <div className="mt-6">
-      {shareModal && (
-        <ShareModal
-          tournament={shareModal}
-          onClose={() => setShareModal(null)}
-        />
-      )}
       {confirmDelete && (
         <ConfirmModal
           message={`Supprimer le concours "${confirmDelete.name}" ? Cette action est irréversible.`}
@@ -145,13 +137,6 @@ const Organisation = ({ player }) => {
 
                   {/* Actions */}
                   <div className="flex items-center gap-2 pt-3 border-t border-[var(--color-border)]">
-                    <button
-                      onClick={() => setShareModal(t)}
-                      className="flex items-center justify-center p-2.5 rounded-xl text-[var(--color-gold)] hover:bg-[var(--color-gold)]/10 transition-colors"
-                      title="Partager"
-                    >
-                      <Share2 className="w-4 h-4" />
-                    </button>
                     <NavLink
                       to={"/" + t.id}
                       className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-dark)] transition-colors text-sm font-medium shadow-sm"

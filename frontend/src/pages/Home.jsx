@@ -8,7 +8,7 @@ import { Trophy, Crown, Target, LogOut, ChevronLeft, User } from "lucide-react";
 
 const Home = () => {
   // Je récupère le fait de savoir si je suis connecté et les informations du compte sur lequel je suis connecté
-  const { player, authChecked } = useContext(UsersContext);
+  const { player, setPlayer, authChecked } = useContext(UsersContext);
   // Identifiant de concours reçu via le lien de partage / QR code (/?id=X)
   const joinId = new URLSearchParams(window.location.search).get("id");
   // State pour savoir si je fait apparaitre les boutons pour choisir si je suis organisateur ou participant
@@ -17,10 +17,11 @@ const Home = () => {
   // Savoir si je suis en mode organisateur ou participant
   const [admin, setAdmin] = useState(false);
   const navigate = useNavigate();
-  // Fonction pour me déconnecter et je repars au composant "Login" qui représente l'URL "/"
+  // Fonction pour me déconnecter : on oublie le compte et on revient sur la page de présentation
   const handleDisconnect = () => {
     localStorage.removeItem("token");
-    navigate("/Login");
+    setPlayer(null);
+    navigate("/", { replace: true });
   };
   // Tant que le token n'est pas vérifié, on n'affiche rien (le spinner global tourne)
   if (!authChecked) return null;
